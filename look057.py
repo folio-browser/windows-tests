@@ -1,20 +1,22 @@
-"""Test build 066f (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
+"""Test build 066g (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
 import subprocess,sys,time,os,hashlib,tarfile,threading,shutil,http.server,re
 from wintest_lib import *
 import wintest_lib as L
 kill=lambda:(subprocess.run(["taskkill","/F","/IM","folio.exe"],capture_output=True),time.sleep(2))
 kill(); shutil.copyfile("dl/New-Setup.mar","dl/shipped.exe"); subprocess.run([r"dl\shipped.exe","/S"]); time.sleep(5); kill(); D=os.path.dirname(L.EXE);
 if 's' not in (sys.argv[1] if len(sys.argv)>1 else ''):
-    os.makedirs("dz",exist_ok=True); [tarfile.open("dl/"+t).extractall("dz",filter="data") for t in ("w066f.tar",)]
     z=shutil.which("zstd") or r"C:\Program Files\Git\usr\bin\zstd.exe"; bad=[]
-    for l in open("dz/SUMS"):
-        h,f=l.split(); p=os.path.join(D,*f.split("/")); s="dz/"+f.replace("/","_")+".zst"
-        if os.path.exists(s):
-            r=subprocess.run([z,"-d","-f","--long=28","--memory=1024MB","--patch-from="+p,s,"-o","dz/new"],capture_output=True,text=True)
-            if r.returncode: bad.append(f+": "+r.stderr[-200:]); continue
-            shutil.copyfile("dz/new",p)
-        else: shutil.copyfile("dz/"+f,p)
-        if hashlib.sha256(open(p,"rb").read()).hexdigest()!=h: bad.append(f+": wrong sum")
+    # w066f = public 0.5.4b -> 066f, w066g = 066f -> 066g: one after the other
+    for t in ("w066f","w066g"):
+        dz="dz-"+t; os.makedirs(dz,exist_ok=True); tarfile.open("dl/"+t+".tar").extractall(dz,filter="data")
+        for l in open(dz+"/SUMS"):
+            h,f=l.split(); p=os.path.join(D,*f.split("/")); s=dz+"/"+f.replace("/","_")+".zst"
+            if os.path.exists(s):
+                r=subprocess.run([z,"-d","-f","--long=28","--memory=1024MB","--patch-from="+p,s,"-o",dz+"/new"],capture_output=True,text=True)
+                if r.returncode: bad.append(f+": "+r.stderr[-200:]); continue
+                shutil.copyfile(dz+"/new",p)
+            else: os.makedirs(os.path.dirname(p),exist_ok=True); shutil.copyfile(dz+"/"+f,p)
+            if hashlib.sha256(open(p,"rb").read()).hexdigest()!=h: bad.append(t+" "+f+": wrong sum")
     rec("patched",bad or "all files match"); assert not bad
 HITS=[]
 class H(http.server.BaseHTTPRequestHandler):
