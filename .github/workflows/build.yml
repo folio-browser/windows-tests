@@ -19,6 +19,8 @@ jobs:
           sudo swapoff -a || true
           sudo fallocate -l 12G /swap-folio && sudo chmod 600 /swap-folio && sudo mkswap /swap-folio && sudo swapon /swap-folio
           nproc; free -h; df -h /
+      - uses: actions/checkout@v4
+        with: { path: tests }
       - name: Folio source
         uses: actions/checkout@v4
         with: { repository: folio-browser/desktop, ref: "${{ inputs.ref }}", path: folio }
@@ -32,6 +34,7 @@ jobs:
           mkdir ff && tar xf firefox.tar.xz -C ff --strip-components=1 && rm firefox.tar.xz
       - name: Put Folio on top
         run: |
+          [ "${{ inputs.ref }}" != v0.5.4b ] || python3 tests/fix054.py folio/folio-upstream-changes.patch
           cd ff && patch -p1 --no-backup-if-mismatch < ../folio/folio-upstream-changes.patch > ../patch.log || { grep -E "FAILED|can't find" ../patch.log; exit 1; }
           cp -a ../folio/source/. ./
           cat > mozconfig <<'M'
