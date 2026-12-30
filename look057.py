@@ -79,6 +79,8 @@ if "r" in part:
     exec(open("look057r.py",encoding="utf8").read()); part_r()
 if "i" in part:
     exec(open("look057i.py",encoding="utf8").read()); part_i()
+if "u" in part:
+    exec(open("look057u.py",encoding="utf8").read()); part_u()
 for tag in "de":
     if tag in part:
         kill(); names="quit_two close_main_then_second close_main_use_second_then_close close_second_then_main close_main_then_little kill_with_two".split() if tag=="d" else "close_main_little_stays_new_window close_main_popup_stays_new_window close_main_then_popup kill_after_main_closed kill_little_only".split()
