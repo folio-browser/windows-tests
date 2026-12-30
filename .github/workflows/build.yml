@@ -32,8 +32,8 @@ jobs:
           mkdir ff && tar xf firefox.tar.xz -C ff --strip-components=1 && rm firefox.tar.xz
       - name: Put Folio on top
         run: |
-          cp -a folio/source/. ff/
           cd ff && patch -p1 --no-backup-if-mismatch < ../folio/folio-upstream-changes.patch > ../patch.log || { grep -E "FAILED|can't find" ../patch.log; exit 1; }
+          cp -a ../folio/source/. ./
           cat > mozconfig <<'M'
           ac_add_options --enable-application=browser
           ac_add_options --target=x86_64-pc-windows-msvc
