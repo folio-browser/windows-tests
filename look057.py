@@ -1,11 +1,11 @@
-"""Private build 066e (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
+"""Test build 066f (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
 import subprocess,sys,time,os,hashlib,tarfile,threading,shutil,http.server,re
 from wintest_lib import *
 import wintest_lib as L
 kill=lambda:(subprocess.run(["taskkill","/F","/IM","folio.exe"],capture_output=True),time.sleep(2))
 kill(); shutil.copyfile("dl/New-Setup.mar","dl/shipped.exe"); subprocess.run([r"dl\shipped.exe","/S"]); time.sleep(5); kill(); D=os.path.dirname(L.EXE);
 if 's' not in (sys.argv[1] if len(sys.argv)>1 else ''):
-    os.makedirs("dz",exist_ok=True); [tarfile.open("dl/"+t).extractall("dz",filter="data") for t in ("w066e.tar",)]
+    os.makedirs("dz",exist_ok=True); [tarfile.open("dl/"+t).extractall("dz",filter="data") for t in ("w066f.tar",)]
     z=shutil.which("zstd") or r"C:\Program Files\Git\usr\bin\zstd.exe"; bad=[]
     for l in open("dz/SUMS"):
         h,f=l.split(); p=os.path.join(D,*f.split("/")); s="dz/"+f.replace("/","_")+".zst"
@@ -73,6 +73,8 @@ if "y" in part:
     exec(open("look057y.py",encoding="utf8").read()); part_y()
 if "z" in part:
     exec(open("look057z.py",encoding="utf8").read()); part_z("o" in part)
+if "x" in part:
+    exec(open("look057x.py",encoding="utf8").read()); part_x()
 for tag in "de":
     if tag in part:
         kill(); names="quit_two close_main_then_second close_main_use_second_then_close close_second_then_main close_main_then_little kill_with_two".split() if tag=="d" else "close_main_little_stays_new_window close_main_popup_stays_new_window close_main_then_popup kill_after_main_closed kill_little_only".split()
