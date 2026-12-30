@@ -1,0 +1,6 @@
+const ww=ms=>new Promise(r=>setTimeout(r,ms));const P=Services.prefs;const o=[];const root=document.documentElement;const W=()=>Math.round(document.getElementById('folio-sidebar').getBoundingClientRect().width)+' hiddenAttr='+root.hasAttribute('folio-sidebar-hidden')+' icons='+root.hasAttribute('folio-sidebar-icons');
+FolioSidebar.closeView();await ww(900);o.push('closed again: '+W()+' pref icons='+P.getBoolPref('folio.sidebar.icons'));P.setBoolPref('folio.sidebar.icons',false);P.setBoolPref('folio.sidebar.hidden',true);await ww(1200);o.push('hidden: '+W());
+FolioSidebar.openSpaceForm(null);await ww(1300);o.push('form over hidden: '+W());FolioSidebar.closeView();await ww(1200);o.push('closed: '+W()+' pref hidden='+P.getBoolPref('folio.sidebar.hidden'));P.setBoolPref('folio.sidebar.hidden',false);await ww(900);
+FolioFloat.newTab();await ww(900);o.push('float='+root.getAttribute('folio-float'));const b=gURLBar.querySelector('.searchmode-switcher');b?.click();await ww(1300);
+const l=gURLBar.querySelector('.searchmode-switcher-panel-list');const r=l?.getBoundingClientRect();o.push('menu open='+l?.hasAttribute('open')+' float='+root.getAttribute('folio-float')+' window h='+innerHeight+' list='+(r?[r.top,r.bottom,r.height].map(Math.round):'none')+' max='+l?.style.maxHeight+' rows='+l?.querySelectorAll('panel-item').length);
+return o.join('\n')

@@ -1,0 +1,1 @@
+const ww=ms=>new Promise(r=>setTimeout(r,ms)); gBrowser.selectedTab=gBrowser.addTab('http://127.0.0.1:8958/demo.html',{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});await ww(2500);Services.prefs.setBoolPref('folio.seethrough',true);await ww(3500);return Services.prefs.getBoolPref('folio.seethrough.active',false)

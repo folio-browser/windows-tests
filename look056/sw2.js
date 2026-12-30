@@ -1,0 +1,18 @@
+const W=ms=>new Promise(r=>setTimeout(r,ms)),w=window,t=w.__tip||(w.__tip=Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor));t.beginInputTransactionForTests(w);
+const K=(k,c=k)=>new KeyboardEvent("",{key:k,code:c,keyCode:KeyboardEvent["DOM_VK_"+({ArrowRight:"RIGHT",ArrowLeft:"LEFT",Enter:"RETURN"}[k]||k.toUpperCase())]||0});
+const dn=(k,c)=>t.keydown(K(k,c)),up=(k,c)=>t.keyup(K(k,c)),tap=(k,c)=>{dn(k,c);up(k,c)},ctl=()=>dn("Control","ControlLeft"),rel=()=>up("Control","ControlLeft");
+const out=[],ck=(n,v,x="")=>out.push((v?"ok   ":"FAIL ")+n+" "+x),F=FolioSwitch,T=()=>gBrowser.selectedTab;w.focus();
+const L=()=>F.list(),reset=async()=>{if(F.on)F.end(false);await W(350)};
+await reset();let l=L(),a=T();ck("list starts at the open tab",l[0]==a);
+ctl();tap("Tab");await W(20);rel();await W(300);ck("quick tap = last tab, no panel",T()==l[1]&&!F.on);
+ctl();tap("Tab");await W(20);rel();await W(300);ck("quick tap again = back",T()==a);
+l=L();ctl();tap("Tab");await W(300);ck("panel opens",F.on&&F.root.hasAttribute("open"));tap("Tab");await W(80);ck("Tab moves",F.at==2);
+dn("Shift","ShiftLeft");tap("Tab");up("Shift","ShiftLeft");await W(80);ck("Shift+Tab goes back",F.at==1,F.at);
+tap("ArrowRight");tap("ArrowRight");await W(80);ck("arrow right",F.at==3,F.at);tap("ArrowLeft");await W(80);ck("arrow left",F.at==2,F.at);
+rel();await W(350);ck("letting go picks",T()==l[2]&&!F.on);
+let b=T();ctl();tap("Tab");await W(250);tap("Escape");await W(50);rel();await W(300);ck("Escape changes nothing",T()==b&&!F.on);
+l=L();ctl();tap("Tab");await W(250);tap("Enter");await W(300);ck("Enter picks",T()==l[1]&&!F.on);rel();await W(300);ck("still that tab after letting go",T()==l[1]);
+l=L();ctl();tap("Tab");await W(300);F.cards[3].click();await W(300);ck("click picks",T()==l[3]&&!F.on);rel();await W(300);
+l=L();ctl();dn("Shift","ShiftLeft");tap("Tab");up("Shift","ShiftLeft");await W(300);ck("Ctrl+Shift+Tab starts at the oldest",F.at==l.length-1,F.at);const c=F.cards[F.at].getBoundingClientRect(),r=F.row.getBoundingClientRect();await W(350);const c2=F.cards[F.at].getBoundingClientRect();ck("chosen card is in view",c2.left>=r.left-2&&c2.right<=r.right+2);tap("Escape");rel();await W(300);
+const x=gBrowser.addTab("about:blank",{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});await W(600);let n=gBrowser.tabs.length,keep=T();gBrowser.selectedTab=x;await W(200);gBrowser.selectedTab=keep;await W(200);l=L();const i=l.indexOf(x);ctl();tap("Tab");await W(350);F.cards[i].dispatchEvent(new MouseEvent("mousedown",{button:1,bubbles:true,cancelable:true}));F.cards[i].dispatchEvent(new PointerEvent("auxclick",{button:1,bubbles:true,cancelable:true}));await W(500);ck("middle click closes that tab, panel stays",gBrowser.tabs.length==n-1&&F.on,`${gBrowser.tabs.length}/${n} ${F.on}`);tap("Escape");rel();await W(300);
+ck("nothing left open",!F.on&&!F.root.hasAttribute("open"));return "\n"+out.join("\n");
