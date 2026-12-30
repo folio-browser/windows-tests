@@ -1,4 +1,4 @@
-"""Test build 066j (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
+"""Test build 066k (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
 import subprocess,sys,time,os,hashlib,tarfile,threading,shutil,http.server,re
 from wintest_lib import *
 import wintest_lib as L
@@ -6,8 +6,8 @@ kill=lambda:(subprocess.run(["taskkill","/F","/IM","folio.exe"],capture_output=T
 kill(); shutil.copyfile("dl/New-Setup.mar","dl/shipped.exe"); subprocess.run([r"dl\shipped.exe","/S"]); time.sleep(5); kill(); D=os.path.dirname(L.EXE);
 if 's' not in (sys.argv[1] if len(sys.argv)>1 else ''):
     z=shutil.which("zstd") or r"C:\Program Files\Git\usr\bin\zstd.exe"; bad=[]
-    # w066f = public 0.5.4b -> 066f, w066g = 066f -> 066g, w066j = 066g -> 066j: one after the other
-    for t in ("w066f","w066g","w066j"):
+    # w066f = public 0.5.4b -> 066f, w066g = 066f -> 066g, w066j = 066g -> 066j, w066k = 066j -> 066k: one after the other
+    for t in ("w066f","w066g","w066j","w066k"):
         dz="dz-"+t; os.makedirs(dz,exist_ok=True); tarfile.open("dl/"+t+".tar").extractall(dz,filter="data")
         for l in open(dz+"/SUMS"):
             h,f=l.split(); p=os.path.join(D,*f.split("/")); s=dz+"/"+f.replace("/","_")+".zst"
@@ -97,3 +97,13 @@ for(const [n,s] of [['AL',AL],['AS',AS],['AL',AL],['ES',ES],['AS',AS],['EL',EL],
 const c=x.hasAttribute('cut'),o=x.scrollWidth>x.clientWidth,r=x.hasAttribute('rtl');out.push((x.getAttribute('value')===s&&c===o&&r===(n[0]==='A')&&c===(n[1]==='L')?'ok ':'BAD ')+n+' rtl='+r+' cut='+c+' over='+o)}return out.join(' | ')"""); shot("T-titles")
     for n,l in (("light",1),("dark",0)):
         run("T menu "+n,m,W+"const g=w.gBrowser,p=Services.scriptSecurityManager.getSystemPrincipal();Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override',"+str(l)+");Services.prefs.setBoolPref('folio.seethrough',true);g.selectedTab=g.addTab('about:folio',{triggeringPrincipal:p});await wait(4000);const c=g.selectedBrowser.contentDocument,e=c.querySelector('.nav-item:not([aria-current])'),v=c.defaultView;return [...c.documentElement.attributes].map(a=>a.name).join(',')+' text '+v.getComputedStyle(e).color+' icon '+v.getComputedStyle(e.querySelector('.nav-tile')).color+' root '+[...w.document.documentElement.attributes].map(a=>a.name).filter(a=>a.startsWith('folio-')).join(',')"); shot("T-menu-"+n)
+if "K" in part:
+    # light and dark: see-through, own wallpaper, open menus. Essentials and tab names must stay readable.
+    m=fresh("fk"); run("K build",m,"return Services.appinfo.appBuildID")
+    run("K demo",m,W+"""const g=w.gBrowser,p=Services.scriptSecurityManager.getSystemPrincipal();Services.prefs.setStringPref("folio.essentials.urls",JSON.stringify([["https://one.example/",[255,0,51]],["https://two.example/",[37,211,102]],["https://three.example/",[90,140,250]],["https://four.example/",[255,120,40]],["https://five.example/",[120,80,200]],["https://six.example/",[60,60,70]]].map(([url,color])=>({url,color}))));
+for(const t of ["Lecture notes","Folio changelog"])g.addTab("data:text/html,<title>"+t+"</title>",{triggeringPrincipal:p});g.selectedTab=g.addTab("about:newtab",{triggeringPrincipal:p});await wait(2500);return g.tabs.length""")
+    for n,l,see,wall in (("glass-light",1,"true",0),("glass-dark",0,"true",0),("own-light",1,"false",1),("own-dark",0,"false",1),("plain-light",1,"false",0)):
+        run("K "+n,m,W+"const P=Services.prefs,d=w.document;P.setIntPref('layout.css.prefers-color-scheme.content-override',"+str(l)+");P.setBoolPref('folio.seethrough',"+see+");"+("P.setStringPref('folio.theme.wallpaper.path','C:\\\\Windows\\\\Web\\\\Wallpaper\\\\Windows\\\\img0.jpg');" if wall else "P.clearUserPref('folio.theme.wallpaper.path');")+"await wait(3000);const q=s=>{const e=d.querySelector(s);return e?w.getComputedStyle(e).color+' op '+w.getComputedStyle(e).opacity:'none'};return [...d.documentElement.attributes].map(a=>a.name).filter(a=>a.startsWith('folio-')).join(',')+' | letter '+q('.folio-ess-letter')+' | tab '+q('.folio-side-tab-title')+' | space '+q('#folio-space-name')+' | palePage '+P.getBoolPref('folio.glass.palePage',false)+' | wall '+P.getStringPref('folio.theme.wallpaper.path','')"); shot("K-"+n)
+        if n in ("glass-light","glass-dark"):
+            run("K menu "+n,m,W+"const d=w.document,t=[...d.querySelectorAll('.folio-side-tab')].at(-1),b=t.getBoundingClientRect(),u=w.windowUtils;u.sendMouseEvent('mousedown',b.x+40,b.y+10,2,1,0);u.sendMouseEvent('contextmenu',b.x+40,b.y+10,2,1,0);u.sendMouseEvent('mouseup',b.x+40,b.y+10,2,1,0);await wait(1200);return [...d.querySelectorAll('menupopup,panel,.folio-menu')].filter(e=>e.state==='open'||(e.classList.contains('folio-menu')&&e.getClientRects().length)).map(e=>(e.id||e.className)+' text '+w.getComputedStyle(e).color+' bg '+w.getComputedStyle(e).backgroundColor).join(' | ')||'no menu open'"); shot("K-menu-"+n)
+            run("K menu shut "+n,m,W+"const d=w.document;for(const e of d.querySelectorAll('menupopup,panel'))if(e.state==='open')e.hidePopup();d.querySelectorAll('.folio-menu').forEach(e=>e.remove());await wait(400);return 1")
