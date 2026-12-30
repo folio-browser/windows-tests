@@ -1,0 +1,22 @@
+# Installs the Folio that build.yml made on a clean Windows computer and opens it. Started by hand only.
+name: try-build
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: "Number of the build run", required: true }
+permissions: { contents: read, actions: read }
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: folio-windows, path: built, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyautogui pillow pywin32
+      - run: python trybuild.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: wintest, path: out }
