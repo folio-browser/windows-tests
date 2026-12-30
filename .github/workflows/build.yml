@@ -63,10 +63,9 @@ jobs:
       - name: Build
         run: cd ff && ./mach --no-interactive build -j4 2>&1 | tee ../build.log | grep -vE "^ *[0-9:.]+ +(Compiling|toolkit|dom|js)" 
         shell: bash
-      - name: Package and installer
+      - name: Package and installer  # "package" makes the zip and the installer
         run: |
           cd ff && ./mach --no-interactive package 2>&1 | tail -40
-          ./mach --no-interactive build installer 2>&1 | tail -40
           mkdir -p ../out && find obj-win/dist -maxdepth 3 \( -name '*.zip' -o -name '*installer*.exe' \) -size +5M -exec cp -v {} ../out/ \;
           sha256sum ../out/*
         shell: bash

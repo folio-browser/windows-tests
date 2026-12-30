@@ -10,7 +10,8 @@ import base64, hashlib, http.server, io, json, os, shutil, socket, subprocess, s
 from PIL import Image
 import wintest_lib as L
 from wintest_lib import rec, shot
-WIN = os.name == "nt"; A = sys.argv[1:]; TAR = A.pop(0) if A and A[0].endswith(".tar") else ""
+WIN = os.name == "nt"; A = sys.argv[1:]; TAR = []
+while A and A[0].endswith(".tar"): TAR.append(A.pop(0))  # several: one after the other
 ENGINES, PARTS, RELOADS = (A + ["ed", "lfsmb", "8"][len(A):])[:3]; RELOADS = int(RELOADS)
 
 # ---------------------------------------------------------------- test pages
@@ -61,16 +62,18 @@ def install():
     kill0 = lambda: (subprocess.run(["taskkill", "/F", "/IM", "folio.exe"], capture_output=True), time.sleep(2))
     kill0(); shutil.copyfile("dl/New-Setup.mar", "dl/shipped.exe"); subprocess.run([r"dl\shipped.exe", "/S"]); time.sleep(5); kill0()
     D = os.path.dirname(L.EXE); os.makedirs("dz", exist_ok=True); bad = []
-    with tarfile.open("dl/" + TAR) as t: t.extractall("dz", filter="data")
     z = shutil.which("zstd") or r"C:\Program Files\Git\usr\bin\zstd.exe"
-    for l in open("dz/SUMS"):
-        h, f = l.split(); p = os.path.join(D, *f.split("/")); s = "dz/" + f.replace("/", "_") + ".zst"; os.makedirs(os.path.dirname(p), exist_ok=True)
-        if os.path.exists(s):
-            r = subprocess.run([z, "-d", "-f", "--long=28", "--memory=1024MB", "--patch-from=" + p, s, "-o", "dz/new"], capture_output=True, text=True)
-            if r.returncode: bad.append(f + ": " + r.stderr[-200:]); continue
-            shutil.copyfile("dz/new", p)
-        else: shutil.copyfile("dz/" + f, p)
-        if hashlib.sha256(open(p, "rb").read()).hexdigest() != h: bad.append(f + ": wrong sum")
+    for tar in TAR:
+        shutil.rmtree('dz', ignore_errors=True); os.makedirs('dz')
+        with tarfile.open("dl/" + tar) as t: t.extractall("dz", filter="data")
+        for l in open("dz/SUMS"):
+            h, f = l.split(); p = os.path.join(D, *f.split("/")); s = "dz/" + f.replace("/", "_") + ".zst"; os.makedirs(os.path.dirname(p), exist_ok=True)
+            if os.path.exists(s):
+                r = subprocess.run([z, "-d", "-f", "--long=28", "--memory=1024MB", "--patch-from=" + p, s, "-o", "dz/new"], capture_output=True, text=True)
+                if r.returncode: bad.append(f + ": " + r.stderr[-200:]); continue
+                shutil.copyfile("dz/new", p)
+            else: shutil.copyfile("dz/" + f, p)
+            if hashlib.sha256(open(p, "rb").read()).hexdigest() != h: bad.append(f + ": wrong sum")
     rec("patched", bad or "all files match")
     if bad: sys.exit(1)
 WALL = os.path.abspath("perf-wall.png"); palette = lambda c: json.dumps({"accent": c, "sidebarBg": "#141820"})
