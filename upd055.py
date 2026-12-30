@@ -1,11 +1,12 @@
 """0.5.4b -> 0.5.5 candidate on real Windows. Public 0.5.4b with a FULL profile (bookmarks, spaces, Essentials, folders, tabs, a sign-in
 cookie, settings) -> Folio's own updater with the small patch from a local feed (updC.xml) -> everything must still be there. Then the
 new installer (public Setup unpacked, core + setup.exe replaced by the new ones) over public 0.5.4b and on a clean computer.
-Files: dl/New-Setup.mar (public 0.5.4b installer), dl/partial-065.mar, dl/w065x.tar (setup.exe). NEW_BID below."""
+Files: dl/New-Setup.mar (public 0.5.4b installer), dl/wupd.tar (partial.mar, updC.xml, NEW_BID, setup.exe, uninstall/helper.exe)."""
 import glob, json, os, re, shutil, subprocess, sys, tarfile, threading, time, http.server
 from wintest_lib import *
 import wintest_lib as L
-NEW_BID=open("NEW_BID").read().strip(); D=r"C:\Program Files\Folio"
+os.makedirs("sx64",exist_ok=True); tarfile.open("dl/wupd.tar").extractall("sx64",filter="data")
+NEW_BID=open("sx64/NEW_BID").read().strip(); D=r"C:\Program Files\Folio"
 kill=lambda:(subprocess.run(["taskkill","/F","/IM","folio.exe"],capture_output=True),time.sleep(3))
 def bid():
     try: return open(D+r"\application.ini").read().split("BuildID=")[1].split()[0]
@@ -61,7 +62,7 @@ subprocess.run([PUB,"/S"],timeout=300); time.sleep(8); kill(); OLD=bid(); ok("st
 if OLD!="20261222234855": sys.exit("wrong start build")
 P1=r"C:\u1"
 # A fresh runner has the PUBLIC 0.5.4b installed (workflow: dl/Folio-Setup.exe)
-os.makedirs("srv",exist_ok=True); shutil.copy("dl/partial-065.mar","srv"); shutil.copy("updC.xml","srv/update.xml")
+os.makedirs("srv",exist_ok=True); shutil.copy("sx64/partial.mar","srv"); shutil.copy("sx64/updC.xml","srv/update.xml")
 subprocess.Popen([sys.executable,"-m","http.server","8765","--bind","127.0.0.1"],cwd="srv"); policy("http://127.0.0.1:8765/update.xml")
 m=go(P1); rec("make",m.js(MAKE)); quit_(m); time.sleep(8); kill()
 m=go(P1); before=m.js(READ); rec("before",before)
@@ -80,7 +81,7 @@ if "i" in part:
         for f in fs:
             p=os.path.relpath(os.path.join(r,f),D)
             if os.path.exists(os.path.join(pub,"core",p)) or not re.match(r"(?i)uninstall\\|distribution\\|.*\.(log|bak|moz-\w+)$|install\.log|update|.*\.update_in",p): q=os.path.join(new,"core",p); os.makedirs(os.path.dirname(q),exist_ok=True); shutil.copy2(os.path.join(r,f),q)
-    tarfile.open("dl/w065x.tar").extractall("sx64",filter="data"); shutil.copy("sx64/setup.exe",new)
+    shutil.copy("sx64/setup.exe",new)
     if os.path.exists("sx64/uninstall/helper.exe"): os.makedirs(new+r"\core\uninstall",exist_ok=True); shutil.copy("sx64/uninstall/helper.exe",new+r"\core\uninstall\helper.exe")
     a={os.path.relpath(os.path.join(r,f),pub+r"\core") for r,_,fs in os.walk(pub+r"\core") for f in fs}; b={os.path.relpath(os.path.join(r,f),new+r"\core") for r,_,fs in os.walk(new+r"\core") for f in fs}
     rec("only in old installer",sorted(a-b)); rec("only in new installer",sorted(b-a))
