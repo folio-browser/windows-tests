@@ -27,15 +27,21 @@ WAKE=r"""const T=w.FolioTabs,sp=Services.scriptSecurityManager.getSystemPrincipa
 // Asked of the page itself: when its own document first drew text or a picture, and when it finished loading, counted from the click on the tab.
 const ask=t=>new Promise(ok=>{const mm=t.linkedBrowser.messageManager,n="z"+Math.random();const f=e=>{mm.removeMessageListener(n,f);ok(e.data)};mm.addMessageListener(n,f);w.setTimeout(()=>ok(null),1500);
  mm.loadFrameScript("data:,"+encodeURIComponent(`{const p=content.performance,f=p.getEntriesByName("first-contentful-paint")[0],l=p.getEntriesByType("navigation")[0];sendAsyncMessage("${n}",{u:content.location.href,o:p.timeOrigin,f:f?f.startTime:0,l:l?l.loadEventEnd:0,h:content.document.documentElement.scrollHeight,x:content.document.body?.innerText.length})}`),false)});
-for(const u of ["https://en.wikipedia.org/wiki/Web_browser","https://github.com/trending","https://www.bbc.com/news","https://www.theverge.com/","https://arstechnica.com/","https://www.reddit.com/r/firefox/"]){
+for(const u of SITES){
  const t=g.addTab(u,{triggeringPrincipal:sp});g.selectedTab=t;await Z(9000);const r=[t.label.slice(0,50)];
  for(let k=0;k<3;k++){g.selectedTab=t0;await Z(1500);if(!T.hibernate(t,true)){r.push("not asleep");continue}await Z(1000);
   const s=w.performance.timeOrigin+w.performance.now();g.selectedTab=t;let a=null;
-  for(let i=0;i<60;i++){await Z(250);a=await ask(t);if(a&&a.u.startsWith("http")&&a.o>s-50&&a.f&&a.l)break}
+  for(const end=w.performance.now()+15000;w.performance.now()<end;){await Z(250);a=await ask(t);if(a&&a.u.startsWith("http")&&a.o>s-50&&a.f&&a.l)break}
   r.push(a&&a.o>s-50&&a.f?{firstDrawn:Math.round(a.o+a.f-s),loaded:a.l?Math.round(a.o+a.l-s):"over 15 s",text:a.x}:"no answer "+JSON.stringify(a));await Z(1500)}
  out[u.split("/")[2]]=r;g.selectedTab=t0;g.removeTab(t)}return JSON.stringify(out)"""
+WAKE_SITES=["https://en.wikipedia.org/wiki/Web_browser","https://github.com/trending","https://www.bbc.com/news","https://www.theverge.com/","https://arstechnica.com/","https://www.reddit.com/r/firefox/"]
+def wake():
+    # One site per call: a single call may take 120 s at most.
+    import json
+    m=fresh("z2")
+    for u in WAKE_SITES: run("wake "+u.split("/")[2],m,GZ+"const SITES="+json.dumps([u])+";"+WAKE)
 def part_z(only=False):
     threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1",8914),Q).serve_forever,daemon=True).start()
-    if only: m=fresh("z2"); run("wake real sites",m,GZ+WAKE); return
+    if only: wake(); return
     m=fresh("z1"); v=psutil.virtual_memory(); rec("Windows says free RAM percent",round(100*v.available/v.total))
-    run("low memory",m,GZ+LOW); run("typed text",m,GZ+TEXT); m=fresh("z2"); run("wake real sites",m,GZ+WAKE)
+    run("low memory",m,GZ+LOW); run("typed text",m,GZ+TEXT); wake()
