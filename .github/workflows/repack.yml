@@ -1,0 +1,21 @@
+# Packs the test files again without file owner names. Same files inside, checked. Started by hand only.
+name: repack
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  repack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: |
+          set -euo pipefail
+          for t in w066e w066f w066g; do
+            gh release download test-build -R "$GITHUB_REPOSITORY" -p $t.tar -D old
+            mkdir a b; tar xf old/$t.tar -C a --no-same-owner
+            tar --owner=0 --group=0 --numeric-owner -cf $t.tar -C a .
+            tar xf $t.tar -C b --no-same-owner; diff -r a b
+            tar tvf $t.tar | awk '{print $2}' | sort -u
+            gh release upload test-build $t.tar --clobber -R "$GITHUB_REPOSITORY"
+            rm -r a b
+          done

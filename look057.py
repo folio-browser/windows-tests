@@ -1,4 +1,4 @@
-"""Test build 066g (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
+"""Test build 066j (0.5.5 candidate, full build) on real Windows: turns the installed 0.5.4b into it (zstd differences, checked by sha256), then the new-look, session and settings tests."""
 import subprocess,sys,time,os,hashlib,tarfile,threading,shutil,http.server,re
 from wintest_lib import *
 import wintest_lib as L
@@ -6,8 +6,8 @@ kill=lambda:(subprocess.run(["taskkill","/F","/IM","folio.exe"],capture_output=T
 kill(); shutil.copyfile("dl/New-Setup.mar","dl/shipped.exe"); subprocess.run([r"dl\shipped.exe","/S"]); time.sleep(5); kill(); D=os.path.dirname(L.EXE);
 if 's' not in (sys.argv[1] if len(sys.argv)>1 else ''):
     z=shutil.which("zstd") or r"C:\Program Files\Git\usr\bin\zstd.exe"; bad=[]
-    # w066f = public 0.5.4b -> 066f, w066g = 066f -> 066g: one after the other
-    for t in ("w066f","w066g"):
+    # w066f = public 0.5.4b -> 066f, w066g = 066f -> 066g, w066j = 066g -> 066j: one after the other
+    for t in ("w066f","w066g","w066j"):
         dz="dz-"+t; os.makedirs(dz,exist_ok=True); tarfile.open("dl/"+t+".tar").extractall(dz,filter="data")
         for l in open(dz+"/SUMS"):
             h,f=l.split(); p=os.path.join(D,*f.split("/")); s=dz+"/"+f.replace("/","_")+".zst"
@@ -87,3 +87,13 @@ for tag in "de":
     if tag in part:
         kill(); names="quit_two close_main_then_second close_main_use_second_then_close close_second_then_main close_main_then_little kill_with_two".split() if tag=="d" else "close_main_little_stays_new_window close_main_popup_stays_new_window close_main_then_popup kill_after_main_closed kill_little_only".split()
         r=subprocess.run([sys.executable,"-u","look056/seslab_win.py",L.EXE,r"C:\ses",*names],capture_output=True,text=True,encoding="utf8",errors="replace"); rec("sessions "+tag,(r.stdout+r.stderr[-600:])); kill()
+if "T" in part:
+    # Arabic tab titles (long ones keep their beginning) and the Settings menu in light mode with see-through on
+    m=fresh("ft"); run("T build",m,"return Services.appinfo.appBuildID")
+    run("T titles",m,W+"""const g=w.gBrowser,d=w.document,p=Services.scriptSecurityManager.getSystemPrincipal();
+const AL='\u0645\u0644\u0627\u062d\u0638\u0627\u062a \u0645\u062d\u0627\u0636\u0631\u0629 \u0627\u0644\u0634\u0628\u0643\u0627\u062a \u0627\u0644\u064a\u0648\u0645 \u0641\u064a \u0627\u0644\u062c\u0627\u0645\u0639\u0629 \u0645\u0639 \u0627\u0644\u0623\u0645\u062b\u0644\u0629',AS='\u0628\u062d\u062b',EL='A long English title that does not fit in here at all, really',ES='News';
+const t=g.addTab('data:text/html,<title>News</title>x',{triggeringPrincipal:p});g.selectedTab=t;await wait(2000);const x=[...d.querySelectorAll('.folio-side-tab-title')].at(-1),out=[];
+for(const [n,s] of [['AL',AL],['AS',AS],['AL',AL],['ES',ES],['AS',AS],['EL',EL],['AS',AS],['ES',ES],['EL',EL],['AL',AL]]){t.setAttribute('label',s);g._tabAttrModified(t,['label']);await wait(500);
+const c=x.hasAttribute('cut'),o=x.scrollWidth>x.clientWidth,r=x.hasAttribute('rtl');out.push((x.getAttribute('value')===s&&c===o&&r===(n[0]==='A')&&c===(n[1]==='L')?'ok ':'BAD ')+n+' rtl='+r+' cut='+c+' over='+o)}return out.join(' | ')"""); shot("T-titles")
+    for n,l in (("light",1),("dark",0)):
+        run("T menu "+n,m,W+"const g=w.gBrowser,p=Services.scriptSecurityManager.getSystemPrincipal();Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override',"+str(l)+");Services.prefs.setBoolPref('folio.seethrough',true);g.selectedTab=g.addTab('about:folio',{triggeringPrincipal:p});await wait(4000);const c=g.selectedBrowser.contentDocument,e=c.querySelector('.nav-item:not([aria-current])'),v=c.defaultView;return [...c.documentElement.attributes].map(a=>a.name).join(',')+' text '+v.getComputedStyle(e).color+' icon '+v.getComputedStyle(e.querySelector('.nav-tile')).color+' root '+[...w.document.documentElement.attributes].map(a=>a.name).filter(a=>a.startsWith('folio-')).join(',')"); shot("T-menu-"+n)
